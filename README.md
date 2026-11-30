@@ -1,44 +1,41 @@
-# 반도체 공정 센서 기반 불량 분류 (SECOM) - 기계학습실습 기말 프로젝트
+# SECOM 반도체 공정 센서 데이터 불량 분류
 
-반도체 공정 센서값(590개)으로 최종 검사 결과를 합격/불합격으로 분류하고,
-결측·이상치 처리 방식과 클래스 불균형(불량 약 6.6%) 대응 방법을 비교합니다. (Tabular data + 머신러닝)
+기계학습실습 기말 개별 프로젝트
 
-## 데이터
-- **SECOM** (McCann, M. & Johnston, A., 2008), UCI Machine Learning Repository 공개 데이터, CC BY 4.0
-- 출처: https://archive.ics.uci.edu/dataset/179/secom
-- 파일: `data/uci-secom.csv` (1,567행, 센서 590개 + `Time` + `Pass/Fail`, 약 6MB)
-- `Pass/Fail`: -1 = 합격(1,463건), 1 = 불합격(104건). 코드에서 불합격=1, 합격=0으로 변환하고 `Time` 열은 사용하지 않습니다.
+## 1. 주제
+반도체 공정에서 측정한 센서값 590개로 제품이 최종 검사에서 합격인지 불합격인지 분류했습니다. 실습7과 같은 Tabular data 문제인데, 이번에는 불량이 6.6%밖에 안 되는 데이터라서 아래 세 가지를 직접 비교해 봤습니다.
 
-## 폴더 구조
-```
-.
-├── final_project.ipynb   # 전체 코드 (Colab 기준, 모두 실행 한 번으로 끝까지 실행)
-├── README.md
-├── data/
-│   └── uci-secom.csv     # 학습/평가에 사용하는 데이터
-├── figures/              # (실행 후 생성) 그림
-└── results/              # (실행 후 생성) CV/테스트 성능표, 센서 중요도, summary.json
-```
+- 결측치를 실습7처럼 행 방향으로 보간하는 것과 열별 중앙값으로 채우는 것 중 어느 쪽이 나은지
+- IQR 이상치 클리핑을 하는 것과 하지 않는 것의 차이
+- 클래스 가중치와 임계값 조정이 불량 탐지에 도움이 되는지
 
-## 실행 방법 (Colab 기준)
-1. Colab(https://colab.research.google.com)을 열고 `파일 > 노트북 열기 > GitHub` 탭에서
-   `oes050323/ml-final-secom`을 검색해 `final_project.ipynb`를 엽니다.
+## 2. 데이터
+- SECOM (McCann & Johnston, 2008), UCI Machine Learning Repository, CC BY 4.0
+- https://archive.ics.uci.edu/dataset/179/secom
+- `data/uci-secom.csv`: 1,567행, 센서 590개, `Time`, `Pass/Fail`
+- `Pass/Fail`은 -1이 합격(1,463건), 1이 불합격(104건)이라서 코드에서 불합격=1, 합격=0으로 바꿨습니다. `Time`은 쓰지 않았습니다.
+
+## 3. 실행 방법 (Colab)
+1. Colab에서 `파일 > 노트북 열기 > GitHub`에 `oes050323/ml-final-secom`을 입력하고 `final_project.ipynb`를 엽니다.
 2. `런타임 > 모두 실행`을 누릅니다.
-3. 첫 번째 코드 셀이 이 저장소를 자동으로 clone하고(`data/uci-secom.csv` 포함) 작업 폴더로 이동합니다.
-   별도로 파일을 업로드하거나 경로를 수정할 필요가 없습니다.
-4. 끝까지 실행되면 `figures/`, `results/` 폴더에 그림과 성능표가 생성됩니다.
+3. 첫 셀이 이 저장소를 자동으로 clone해서 `data/uci-secom.csv`를 불러오므로 파일을 따로 올릴 필요가 없습니다.
+4. 실행이 끝나면 `figures/`(그림)와 `results/`(성능표, 센서 중요도)가 만들어집니다.
 
-### 주의
-- 저장소가 **public**이어야 clone이 됩니다.
-- 별도 패키지 설치는 필요 없습니다. (Colab 기본 환경의 numpy, pandas, scikit-learn, matplotlib 사용, scikit-learn 1.4 이상)
-- 모델 비교와 하이퍼파라미터 탐색 때문에 실행에 시간이 걸립니다. (런타임 사양에 따라 다름)
-- 로컬에서 실행하려면 `final_project.ipynb`와 `data/uci-secom.csv`를 같은 폴더 구조로 두고 노트북을 그 폴더에서 열면 됩니다.
+저장소가 public이어야 clone이 됩니다. 모델을 여러 개 비교하고 파라미터를 탐색하기 때문에 시간이 좀 걸립니다.
 
-## 방법 요약
-| 단계 | 내용 |
-|---|---|
-| 분할 | 학습 80% / 테스트 20% (층화), 학습 80%에서 5-fold 층화 CV |
-| 비교 | 실습7 전처리(행 보간 + IQR + RF) vs 열 중앙값 + {RF(클리핑 유무), 로지스틱, ExtraTrees, HistGB} |
-| 불균형 | 클래스 가중치 + 교차검증 예측값 기반 임계값 조정, PR-AUC 중심 평가 |
-| 튜닝 | CV PR-AUC가 가장 높은 설정을 RandomizedSearchCV(10회)로 탐색 |
-| 최종 | 테스트 20%에서 PR-AUC / ROC-AUC / F1, 혼동행렬, permutation importance |
+## 4. 진행 순서
+1. 데이터를 학습 80% / 테스트 20%로 나누고(불량 비율 유지), 학습 데이터에서 5-fold 교차검증을 했습니다.
+2. 아래 6가지 설정을 비교했습니다.
+   - 실습7 방식 (행 보간 + IQR + 랜덤포레스트)
+   - 열 중앙값 + IQR + 랜덤포레스트
+   - 열 중앙값 + 랜덤포레스트 (클리핑 없음)
+   - 열 중앙값 + IQR + 로지스틱 회귀
+   - 열 중앙값 + IQR + ExtraTrees
+   - 열 중앙값 + IQR + HistGradientBoosting
+3. 결측률이 50%를 넘는 센서와 값이 하나뿐인 센서는 제거했습니다. 전처리는 모두 Pipeline에 넣어서 fold마다 학습 데이터로만 계산했습니다.
+4. 불량이 적어서 클래스 가중치를 썼고, 지표는 Accuracy 대신 PR-AUC를 중심으로 ROC-AUC, F1을 같이 봤습니다.
+5. 교차검증 PR-AUC가 가장 높은 설정을 RandomizedSearchCV(10회)로 튜닝했습니다.
+6. 교차검증 예측값에서 F1이 가장 높은 임계값을 골라 테스트 데이터에 적용했고, 혼동행렬과 permutation importance로 센서 중요도를 봤습니다.
+
+## 5. 한계
+불량이 104건뿐이라 지표가 조금만 달라져도 변동이 큽니다. 센서 이름이 익명화되어 있어서 중요하게 나온 센서가 공정에서 무엇인지는 알 수 없었습니다. 시간 순서는 고려하지 않고 무작위로 나눴습니다.
